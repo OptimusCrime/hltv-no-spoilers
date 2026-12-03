@@ -1,4 +1,4 @@
-FROM golang:1.24 AS build
+FROM golang:1.26 AS build
 
 WORKDIR /app
 
@@ -7,7 +7,7 @@ COPY backend/go.mod backend/go.sum ./
 RUN go mod download
 
 COPY backend/cmd ./cmd
-COPY backend/pgk ./pgk
+COPY backend/internal ./internal
 
 RUN CGO_ENABLED=0 go build -trimpath -ldflags="-s -w" -o server ./cmd/server
 

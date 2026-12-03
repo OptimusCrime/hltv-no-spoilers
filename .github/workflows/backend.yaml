@@ -5,7 +5,22 @@ on:
       - main
 
 jobs:
+  test-backend:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Git Checkout
+        uses: actions/checkout@v6
+
+      - name: Setup Go
+        uses: actions/setup-go@v5
+        with:
+          go-version-file: backend/go.mod
+
+      - name: Test
+        run: cd backend && go vet ./... && go test ./...
+
   build-backend:
+    needs: test-backend
     runs-on: ubuntu-latest
     steps:
       - name: Git Checkout

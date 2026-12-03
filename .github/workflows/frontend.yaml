@@ -11,21 +11,22 @@ jobs:
       - name: Git Checkout
         uses: actions/checkout@v6
 
-      - name: Setup Node & install dependencies
+      - name: Setup Node
         uses: actions/setup-node@v6
         with:
           node-version-file: frontend/.nvmrc
 
-      - name: Install
-        run: |
-          cd frontend && npm ci
+      - name: Install dependencies
+        run: cd frontend && npm ci
+
+      - name: Lint and test
+        run: cd frontend && npm run lint && npm test
 
       - name: Build
-        run: |
-          cd frontend && npm run build:prod && mv build ..
+        run: cd frontend && npm run build
 
       - name: Deploy
         uses: JamesIves/github-pages-deploy-action@v4
         with:
           branch: gh-pages
-          folder: build
+          folder: frontend/dist
