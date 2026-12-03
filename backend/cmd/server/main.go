@@ -1,33 +1,85 @@
+// Command server runs the hltv-no-spoilers API.
 package main
 
 import (
-	"github.com/gorilla/mux"
-	"github.com/optimuscrime/hltv-no-spoilers/pgk/match"
-	"github.com/optimuscrime/hltv-no-spoilers/pgk/middleware"
-	"github.com/optimuscrime/hltv-no-spoilers/pgk/search"
-	"github.com/optimuscrime/hltv-no-spoilers/pgk/team"
+	"context"
+	"errors"
 	"log/slog"
 	"net/http"
 	"os"
+	"os/signal"
+	"syscall"
+	"time"
+
+	"github.com/go-chi/chi/v5"
+	"github.com/go-chi/cors"
+
+	"github.com/optimuscrime/hltv-no-spoilers/internal/api"
+	"github.com/optimuscrime/hltv-no-spoilers/internal/config"
+	"github.com/optimuscrime/hltv-no-spoilers/internal/hltv"
+	"github.com/optimuscrime/hltv-no-spoilers/internal/logging"
+	"github.com/optimuscrime/hltv-no-spoilers/internal/reqid"
 )
 
 func main() {
-	sLogger := slog.New(slog.NewJSONHandler(os.Stdout, &slog.HandlerOptions{
-		Level: slog.LevelDebug,
+	if err := run(); err != nil {
+		slog.Error("server stopped", "err", err)
+		os.Exit(1)
+	}
+}
+
+func run() error {
+	cfg := config.Load()
+
+	logger := logging.Default(cfg.LogLevel, cfg.LogFormat)
+	slog.SetDefault(logger)
+	logger.Info("configuration loaded", "config", cfg)
+
+	server := api.NewServer(&hltv.Client{}, logger)
+
+	r := chi.NewRouter()
+	r.Use(reqid.Middleware)
+	r.Use(server.RequestLogger)
+	r.Use(server.Recoverer)
+	r.Use(cors.Handler(cors.Options{
+		AllowedOrigins: []string{cfg.CORSOrigin},
+		AllowedMethods: []string{http.MethodGet, http.MethodOptions},
 	}))
+	server.Routes(r)
 
-	slog.SetDefault(sLogger)
+	srv := &http.Server{
+		Addr:              ":" + cfg.Port,
+		Handler:           r,
+		ReadHeaderTimeout: 5 * time.Second,
+		// Each request waits on HLTV, which can be slow.
+		WriteTimeout: 30 * time.Second,
+		IdleTimeout:  60 * time.Second,
+	}
 
-	sLogger.Debug("Boot complete")
+	serverErr := make(chan error, 1)
+	go func() {
+		logger.Info("http server listening", "addr", srv.Addr)
+		serverErr <- srv.ListenAndServe()
+	}()
 
-	r := mux.NewRouter()
-	r.Use(middleware.CreateCorsMiddleware)
-	r.Use(middleware.CreateLoggerMiddleware(sLogger))
+	ctx, stop := signal.NotifyContext(context.Background(), syscall.SIGINT, syscall.SIGTERM)
+	defer stop()
 
-	search.RegisterHandlers(r)
-	team.RegisterHandlers(r)
-	match.RegisterHandlers(r)
+	select {
+	case err := <-serverErr:
+		return err
+	case <-ctx.Done():
+		logger.Info("shutdown signal received")
+	}
 
-	sLogger.Debug("Starting server on port 8182")
-	http.ListenAndServe(":8182", r)
+	shutdownCtx, cancel := context.WithTimeout(context.Background(), 15*time.Second)
+	defer cancel()
+	if err := srv.Shutdown(shutdownCtx); err != nil {
+		return err
+	}
+	if err := <-serverErr; !errors.Is(err, http.ErrServerClosed) {
+		return err
+	}
+	logger.Info("shutdown complete")
+	return nil
 }
