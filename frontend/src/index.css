@@ -1,0 +1,103 @@
+@import "tailwindcss";
+@import "tw-animate-css";
+
+/* One theme only. */
+@custom-variant dark (&:is(.dark *));
+
+/*
+ * HLTV No Spoilers: a dusk palette with one warm accent.
+ *   night  #1A2027  page background
+ *   panel  #222A33  raised surfaces
+ *   rule   #2E3842  hairlines and borders
+ *   chalk  #E8E2D4  text
+ *   haze   #8E98A3  secondary text
+ *   sand   #D8B470  the actions that reveal something, and focus
+ */
+:root {
+  --radius: 0.5rem;
+
+  --night: #1a2027;
+  --panel: #222a33;
+  --rule: #2e3842;
+  --chalk: #e8e2d4;
+  --haze: #8e98a3;
+  --sand: #d8b470;
+
+  --background: var(--night);
+  --foreground: var(--chalk);
+  --card: var(--panel);
+  --card-foreground: var(--chalk);
+  --popover: var(--panel);
+  --popover-foreground: var(--chalk);
+  --primary: var(--sand);
+  --primary-foreground: #1f1a10;
+  --secondary: #2b343e;
+  --secondary-foreground: var(--chalk);
+  --muted: #2b343e;
+  --muted-foreground: var(--haze);
+  --accent: #2b343e;
+  --accent-foreground: var(--chalk);
+  --destructive: #e07a6a;
+  --border: var(--rule);
+  --input: #3a4652;
+  --ring: var(--sand);
+}
+
+@theme inline {
+  --font-sans: "Saira", ui-sans-serif, system-ui, sans-serif;
+
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-card: var(--card);
+  --color-card-foreground: var(--card-foreground);
+  --color-popover: var(--popover);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-destructive: var(--destructive);
+  --color-border: var(--border);
+  --color-input: var(--input);
+  --color-ring: var(--ring);
+
+  --color-night: var(--night);
+  --color-panel: var(--panel);
+  --color-rule: var(--rule);
+  --color-chalk: var(--chalk);
+  --color-haze: var(--haze);
+  --color-sand: var(--sand);
+
+  --radius-sm: calc(var(--radius) - 4px);
+  --radius-md: calc(var(--radius) - 2px);
+  --radius-lg: var(--radius);
+  --radius-xl: calc(var(--radius) + 4px);
+}
+
+@layer base {
+  * {
+    @apply border-border outline-ring/50;
+  }
+  body {
+    @apply bg-background text-foreground antialiased;
+    font-variation-settings: "wdth" 100;
+  }
+  button:not(:disabled),
+  [role="button"]:not([aria-disabled="true"]) {
+    cursor: pointer;
+  }
+}
+
+/* Saira at its narrowest: team names, dates and the wordmark. */
+@utility condensed {
+  font-variation-settings: "wdth" 75;
+  letter-spacing: -0.01em;
+}
+
+@utility tabular {
+  font-variant-numeric: tabular-nums;
+}
